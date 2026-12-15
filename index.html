@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casi Pero No · Apunta lo que casi compras y mira lo que ahorras</title>
+<meta name="description" content="La app para apuntar lo que casi compras, pensártelo con tus amigos y ver todo el dinero que te ahorras. Únete a la lista de espera.">
+<meta property="og:title" content="Casi Pero No">
+<meta property="og:description" content="Apunta lo que casi compras. Mira lo que ahorras.">
+<meta name="theme-color" content="#14532d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --verde: #14532d;
+    --verde-2: #166534;
+    --lima: #bef264;
+    --crema: #fefce8;
+    --tinta: #1c1917;
+    --gris: #57534e;
+    --borde: #e7e5e4;
+    --rojo: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--tinta);
+    background: var(--crema);
+    line-height: 1.5;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header { padding: 20px 0; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.02em; }
+  .logo svg { width: 32px; height: 32px; }
+
+  .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; padding-top: 40px; padding-bottom: 72px; }
+  .etiqueta { display: inline-block; background: var(--lima); color: var(--verde); font-weight: 700; font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; margin-bottom: 18px; }
+  h1 { font-size: clamp(2.3rem, 6vw, 3.8rem); line-height: 1.05; letter-spacing: -0.04em; margin-bottom: 18px; }
+  h1 .tachado { text-decoration: line-through; text-decoration-color: var(--rojo); text-decoration-thickness: 5px; color: var(--gris); }
+  .sub { font-size: 1.15rem; color: var(--gris); max-width: 34ch; margin-bottom: 28px; }
+
+  form.espera { display: flex; gap: 8px; max-width: 440px; flex-wrap: wrap; }
+  form.espera input[type=email] {
+    flex: 1 1 220px; padding: 14px 16px; font-size: 1rem; border: 2px solid var(--borde);
+    border-radius: 12px; background: #fff; outline: none;
+  }
+  form.espera input[type=email]:focus { border-color: var(--verde); }
+  button {
+    padding: 14px 20px; font-size: 1rem; font-weight: 700; border: 0; border-radius: 12px;
+    background: var(--verde); color: #fff; cursor: pointer;
+  }
+  button:hover { background: var(--verde-2); }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .nota { font-size: 0.85rem; color: var(--gris); margin-top: 10px; }
+  .ok { display: none; background: #dcfce7; color: var(--verde); padding: 14px 16px; border-radius: 12px; font-weight: 600; max-width: 440px; }
+  .error { color: var(--rojo); font-size: 0.9rem; margin-top: 8px; display: none; }
+
+  /* Maqueta del móvil */
+  .movil {
+    width: 290px; margin: 0 auto; background: #fff; border: 10px solid var(--tinta); border-radius: 38px;
+    padding: 22px 16px; box-shadow: 0 30px 60px -20px rgba(20, 83, 45, 0.35);
+  }
+  .movil .total { background: var(--verde); color: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  .movil .total small { opacity: 0.8; font-size: 0.8rem; }
+  .movil .total strong { display: block; font-size: 2.1rem; letter-spacing: -0.03em; }
+  .movil .total span { font-size: 0.8rem; color: var(--lima); }
+  .item { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--borde); font-size: 0.9rem; }
+  .item:last-child { border-bottom: 0; }
+  .item .ico { width: 38px; height: 38px; border-radius: 10px; background: var(--crema); display: grid; place-items: center; font-size: 1.2rem; }
+  .item .txt { flex: 1; }
+  .item .txt small { display: block; color: var(--gris); font-size: 0.75rem; }
+  .item .precio { font-weight: 700; text-decoration: line-through; text-decoration-color: var(--rojo); }
+
+  section { padding: 64px 0; }
+  section.blanco { background: #fff; }
+  h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 12px; }
+  .intro { color: var(--gris); max-width: 52ch; margin-bottom: 36px; font-size: 1.05rem; }
+
+  .pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .paso { background: var(--crema); border-radius: 20px; padding: 24px; }
+  .paso b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--lima); color: var(--verde); margin-bottom: 14px; }
+  .paso h3 { font-size: 1.15rem; margin-bottom: 6px; }
+  .paso p { color: var(--gris); }
+
+  .funciones { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .funcion { border: 2px solid var(--borde); border-radius: 20px; padding: 24px; background: #fff; }
+  .funcion h3 { font-size: 1.1rem; margin-bottom: 6px; }
+  .funcion p { color: var(--gris); }
+
+  .cta { background: var(--verde); color: #fff; border-radius: 28px; padding: 48px 32px; text-align: center; }
+  .cta h2 { color: #fff; }
+  .cta p { opacity: 0.85; margin: 0 auto 24px; max-width: 46ch; }
+  .cta form.espera { margin: 0 auto; justify-content: center; }
+  .cta button { background: var(--lima); color: var(--verde); }
+  .cta .ok { margin: 0 auto; }
+  .cta .nota { color: #d9f99d; }
+
+  footer { padding: 32px 0 48px; color: var(--gris); font-size: 0.85rem; text-align: center; }
+
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; padding-top: 16px; gap: 40px; }
+    .pasos, .funciones { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <div class="logo">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#14532d"/><path d="M18 33l9 9 19-20" stroke="#bef264" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Casi Pero No
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <span class="etiqueta">Próximamente</span>
+      <h1><span class="tachado">Lo compro.</span><br>Casi. Pero no.</h1>
+      <p class="sub">Apunta lo que te tienta en la tienda, piénsatelo con tus amigos y mira todo el dinero que te ahorras al no comprarlo.</p>
+      <form class="espera" data-form>
+        <input type="email" name="email" placeholder="Tu email" required aria-label="Tu email">
+        <input type="hidden" name="_subject" value="Nuevo apuntado a la lista de espera">
+        <input type="hidden" name="origen" value="hero">
+        <button type="submit">Quiero probarla</button>
+      </form>
+      <p class="ok" data-ok>¡Dentro! Te avisaremos en cuanto puedas probarla.</p>
+      <p class="error" data-error>No se ha podido enviar. Inténtalo otra vez en un momento.</p>
+      <p class="nota">Gratis. Solo te escribiremos para avisarte del lanzamiento.</p>
+    </div>
+
+    <div class="movil" aria-label="Ejemplo de la app">
+      <div class="total">
+        <small>Este año casi te gastas</small>
+        <strong>1.240 €</strong>
+        <span>…pero no. 37 cosas que no compraste.</span>
+      </div>
+      <div class="item"><div class="ico">🛋️</div><div class="txt">Lámpara de IKEA<small>Tus amigos: «ni de broma» (4 a 1)</small></div><div class="precio">39 €</div></div>
+      <div class="item"><div class="ico">👟</div><div class="txt">Zapatillas<small>Te lo pensaste 7 días</small></div><div class="precio">120 €</div></div>
+      <div class="item"><div class="ico">🎧</div><div class="txt">Auriculares<small>Ya tenías unos</small></div><div class="precio">89 €</div></div>
+      <div class="item"><div class="ico">👕</div><div class="txt">Camiseta de Zara<small>Hace 2 semanas</small></div><div class="precio">25 €</div></div>
+    </div>
+  </div>
+
+  <section class="blanco">
+    <div class="wrap">
+      <h2>Cómo funciona</h2>
+      <p class="intro">Ni presupuestos ni hojas de cálculo. Solo una pausa entre el «lo quiero» y el «lo pago».</p>
+      <div class="pasos">
+        <div class="paso"><b>1</b><h3>Apúntalo</h3><p>¿Te tienta algo? Hazle una foto y pon el precio. Tres segundos, en la misma tienda.</p></div>
+        <div class="paso"><b>2</b><h3>Piénsatelo</h3><p>Déjalo reposar unos días o pregunta a tus amigos si de verdad lo necesitas.</p></div>
+        <div class="paso"><b>3</b><h3>Mira lo que ahorras</h3><p>Todo lo que decides no comprar suma. Y ver la cifra crecer engancha más que gastar.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Mejor con amigos</h2>
+      <p class="intro">Resistir solo cuesta. Con tu grupo es un juego.</p>
+      <div class="funciones">
+        <div class="funcion"><h3>«¿Lo necesitas?»</h3><p>Tus amigos ven lo que casi compras y votan: «lo necesitas» o «ni de broma».</p></div>
+        <div class="funcion"><h3>Retos de grupo</h3><p>30 días sin compras caprichosas con tus amigos. Quien más ahorra, gana.</p></div>
+        <div class="funcion"><h3>Tu resumen para compartir</h3><p>«Este año casi me gasto 1.240 €… pero no.» Una tarjeta lista para tus historias.</p></div>
+        <div class="funcion"><h3>Ahorra para algo de verdad</h3><p>Ponle un objetivo, como ese viaje a Lisboa, y mira cuánto te acercan las cosas que no compras.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="cta">
+        <h2>Sé de los primeros</h2>
+        <p>Estamos preparando la primera versión. Apúntate y te avisamos para probarla antes que nadie.</p>
+        <form class="espera" data-form>
+          <input type="email" name="email" placeholder="Tu email" required aria-label="Tu email">
+          <input type="hidden" name="_subject" value="Nuevo apuntado a la lista de espera">
+          <input type="hidden" name="origen" value="final">
+          <button type="submit">Apuntarme</button>
+        </form>
+        <p class="ok" data-ok>¡Dentro! Te avisaremos en cuanto puedas probarla.</p>
+        <p class="error" data-error>No se ha podido enviar. Inténtalo otra vez en un momento.</p>
+        <p class="nota">Sin spam. Puedes darte de baja cuando quieras.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  © 2026 Casi Pero No · Lo que casi compraste, pero no.
+</footer>
+
+<script>
+  // Dirección que recibe los apuntados (servicio gratuito FormSubmit).
+  // Sustituir por el Gmail de la marca o por el alias que da FormSubmit tras confirmar.
+  const DESTINO = "PON_AQUI_EL_GMAIL_DE_LA_MARCA";
+
+  document.querySelectorAll("[data-form]").forEach((form) => {
+    const caja = form.parentElement;
+    const ok = caja.querySelector("[data-ok]");
+    const error = caja.querySelector("[data-error]");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const boton = form.querySelector("button");
+      boton.disabled = true;
+      error.style.display = "none";
+      try {
+        const datos = Object.fromEntries(new FormData(form));
+        const r = await fetch("https://formsubmit.co/ajax/" + DESTINO, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(datos),
+        });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        form.style.display = "none";
+        ok.style.display = "block";
+      } catch (err) {
+        error.style.display = "block";
+        boton.disabled = false;
+      }
+    });
+  });
+</script>
+</body>
+</html>
