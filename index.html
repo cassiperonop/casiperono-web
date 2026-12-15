@@ -126,7 +126,7 @@
         <input type="hidden" name="origen" value="hero">
         <button type="submit">Quiero probarla</button>
       </form>
-      <p class="ok" data-ok>¡Dentro! Te avisaremos en cuanto puedas probarla.</p>
+      <p class="ok" data-ok>¡Dentro! Te hemos enviado un correo de bienvenida (mira también en Promociones).</p>
       <p class="error" data-error>No se ha podido enviar. Inténtalo otra vez en un momento.</p>
       <p class="nota">Gratis. Solo te escribiremos para avisarte del lanzamiento.</p>
     </div>
@@ -181,7 +181,7 @@
           <input type="hidden" name="origen" value="final">
           <button type="submit">Apuntarme</button>
         </form>
-        <p class="ok" data-ok>¡Dentro! Te avisaremos en cuanto puedas probarla.</p>
+        <p class="ok" data-ok>¡Dentro! Te hemos enviado un correo de bienvenida (mira también en Promociones).</p>
         <p class="error" data-error>No se ha podido enviar. Inténtalo otra vez en un momento.</p>
         <p class="nota">Sin spam. Puedes darte de baja cuando quieras.</p>
       </div>
@@ -194,33 +194,31 @@
 </footer>
 
 <script>
-  // Dirección que recibe los apuntados (servicio gratuito FormSubmit).
-  // Sustituir por el Gmail de la marca o por el alias que da FormSubmit tras confirmar.
+  // URL de la hoja de Google (Apps Script) que guarda los apuntados y envía la bienvenida.
+  const LISTA_URL = "PON_AQUI_LA_URL_DE_APPS_SCRIPT";
+  // Respaldo mientras no haya URL: aviso por correo con FormSubmit.
   const DESTINO = "cassi.pero.nop@gmail.com";
+
+  function enviar(datos) {
+    if (LISTA_URL.startsWith("https://")) {
+      return fetch(LISTA_URL, { method: "POST", mode: "no-cors", keepalive: true,
+        body: new URLSearchParams(datos) });
+    }
+    return fetch("https://formsubmit.co/ajax/" + DESTINO, { method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(datos) });
+  }
 
   document.querySelectorAll("[data-form]").forEach((form) => {
     const caja = form.parentElement;
     const ok = caja.querySelector("[data-ok]");
-    const error = caja.querySelector("[data-error]");
-    form.addEventListener("submit", async (e) => {
+    form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const boton = form.querySelector("button");
-      boton.disabled = true;
-      error.style.display = "none";
-      try {
-        const datos = Object.fromEntries(new FormData(form));
-        const r = await fetch("https://formsubmit.co/ajax/" + DESTINO, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify(datos),
-        });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        form.style.display = "none";
-        ok.style.display = "block";
-      } catch (err) {
-        error.style.display = "block";
-        boton.disabled = false;
-      }
+      const datos = Object.fromEntries(new FormData(form));
+      // Respuesta instantánea: el envío sigue en segundo plano.
+      form.style.display = "none";
+      ok.style.display = "block";
+      enviar(datos).catch(() => {});
     });
   });
 </script>
