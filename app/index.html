@@ -107,6 +107,52 @@
   .ios-tip b { color: var(--verde); }
   .confeti { position: fixed; pointer-events: none; z-index: 30; font-size: 26px; animation: caer 1.1s ease-out forwards; }
   @keyframes caer { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(-160px) rotate(40deg); opacity: 0; } }
+
+  .metacard { margin-top: 14px; background: var(--blanco); border: 1px solid var(--borde); border-radius: 22px; padding: 16px 18px; }
+  .meta-vacia { width: 100%; background: var(--blanco); border: 2px dashed var(--verde) !important; color: var(--verde); border-radius: 22px; padding: 16px; font-weight: 800; font-size: 16px; margin-top: 14px; }
+  .metacard .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .metacard .fila b { font-size: 17px; }
+  .metacard .fila span { font-size: 14px; color: var(--gris); font-weight: 700; white-space: nowrap; }
+  .metacard .barra { height: 14px; background: #f5f5f4; border-radius: 99px; margin: 10px 0 8px; overflow: hidden; }
+  .metacard .barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--verde2), #65a30d); border-radius: 99px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .metacard small { font-size: 13px; color: var(--gris); }
+  .metacard .editar { background: none; color: var(--verde); font-weight: 800; font-size: 13px; padding: 0; margin-left: 6px; }
+  .metacard.hecha { background: var(--lima2); border-color: var(--lima); }
+
+  .debil { background: var(--blanco); border: 1px solid var(--borde); border-radius: 18px; padding: 14px 16px; }
+  .debil p { margin: 0 0 10px; font-size: 15px; }
+  .debil .tipo { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; font-weight: 700; }
+  .debil .tipo .n { width: 120px; flex: none; }
+  .debil .tipo .b { flex: 1; height: 10px; background: #f5f5f4; border-radius: 99px; overflow: hidden; }
+  .debil .tipo .b i { display: block; height: 100%; background: var(--verde2); border-radius: 99px; }
+  .debil .tipo .e { width: 64px; text-align: right; flex: none; }
+
+  .logros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .logro { background: var(--blanco); border: 1px solid var(--borde); border-radius: 18px; padding: 12px 6px; text-align: center; }
+  .logro .ico { font-size: 30px; }
+  .logro b { display: block; font-size: 13px; margin-top: 4px; }
+  .logro span { display: block; font-size: 11px; color: var(--gris); margin-top: 2px; line-height: 1.25; }
+  .logro.bloq { opacity: .45; filter: grayscale(1); }
+  .logro.nuevo { animation: brillo 1.2s ease 2; border-color: var(--verde); }
+  @keyframes brillo { 50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(190,242,100,.6); } }
+
+  .bienvenida { position: fixed; inset: 0; z-index: 40; background: var(--verde); color: var(--blanco); display: none; flex-direction: column;
+    padding: calc(30px + env(safe-area-inset-top)) 26px calc(26px + env(safe-area-inset-bottom)); }
+  .bienvenida.ver { display: flex; }
+  .bienvenida .paso { flex: 1; display: none; flex-direction: column; justify-content: center; max-width: 440px; margin: 0 auto; width: 100%; }
+  .bienvenida .paso.activo { display: flex; animation: entrar .35s ease; }
+  @keyframes entrar { from { opacity: 0; transform: translateX(24px); } }
+  .bienvenida img { width: 120px; height: 120px; margin-bottom: 26px; }
+  .bienvenida h2 { font-size: 34px; line-height: 1.1; margin: 0 0 14px; display: block; letter-spacing: -.02em; }
+  .bienvenida h2 em { font-style: normal; color: var(--lima); }
+  .bienvenida p { font-size: 18px; line-height: 1.45; margin: 0; color: #ecfccb; }
+  .bienvenida .ejemplo { margin-top: 22px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 14px 16px; font-size: 16px; line-height: 1.6; }
+  .bienvenida .ejemplo s { text-decoration-color: #f87171; text-decoration-thickness: 3px; }
+  .bienvenida .puntos { display: flex; gap: 8px; justify-content: center; margin: 18px 0; }
+  .bienvenida .puntos i { width: 9px; height: 9px; border-radius: 9px; background: rgba(255,255,255,.3); transition: all .2s; }
+  .bienvenida .puntos i.on { background: var(--lima); width: 26px; }
+  .bienvenida .sig { width: 100%; max-width: 440px; margin: 0 auto; background: var(--lima); color: var(--verde); padding: 18px; border-radius: 20px; font-weight: 900; font-size: 18px; }
+  .bienvenida .saltar { background: none; color: var(--lima2); font-weight: 700; align-self: flex-end; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -130,6 +176,8 @@
     <div class="equiv" id="equiv" hidden></div>
   </section>
 
+  <div id="zonaMeta"></div>
+
   <div class="bolsi">
     <img src="favicon.svg" alt="Bolsi">
     <div class="bocadillo" id="bocadillo">¿Te está tentando algo? Apúntalo antes de comprarlo.</div>
@@ -144,6 +192,14 @@
   <div class="lista" id="lista"></div>
 
   <button class="compartir" id="compartir" hidden>Compartir mi ahorro 📲</button>
+
+  <div id="zonaDebil" hidden>
+    <h2>Tu punto débil</h2>
+    <div class="debil" id="debil"></div>
+  </div>
+
+  <h2>Logros de Bolsi <span class="cuenta" id="cuentaLogros"></span></h2>
+  <div class="logros" id="logros"></div>
 
   <p class="pie">Versión de prueba · Tus datos se quedan en tu móvil.<br>
     ¿Ideas o fallos? <a href="mailto:cassi.pero.nop@gmail.com?subject=Idea%20para%20Casi%20Pero%20No">Escríbenos</a></p>
@@ -173,6 +229,44 @@
     <button type="button" class="b-no" id="pausar">Me lo pienso 72 horas ⏳</button>
   </div>
 </form>
+
+<form class="hoja" id="hojaMeta" autocomplete="off">
+  <div class="asa"></div>
+  <h3>¿Para qué ahorras?</h3>
+  <div class="campo">
+    <label for="metaNombre">Tu meta</label>
+    <input id="metaNombre" maxlength="30" placeholder="Ej: viaje con amigos">
+  </div>
+  <div class="campo">
+    <label for="metaCantidad">Cuánto necesitas</label>
+    <div class="euro"><input id="metaCantidad" inputmode="decimal" placeholder="300" maxlength="8"></div>
+  </div>
+  <div class="error" id="errorMeta"></div>
+  <div class="decidir">
+    <button type="submit" class="b-si">Guardar meta 🎯</button>
+    <button type="button" class="b-no" id="quitarMeta" hidden>Quitar meta</button>
+  </div>
+</form>
+
+<div class="bienvenida" id="bienvenida">
+  <button class="saltar" id="saltar">Saltar</button>
+  <div class="paso activo">
+    <img src="favicon.svg" alt="">
+    <h2>Hola, soy <em>Bolsi</em>.</h2>
+    <p>Mi trabajo es hacerte una pregunta antes de que pases por caja: <b>¿seguro que lo necesitas?</b></p>
+  </div>
+  <div class="paso">
+    <h2>Apunta lo que <em>casi</em> compras.</h2>
+    <p>Cuando algo te tiente, apúntalo aquí en vez de comprarlo. O déjalo 72 horas en pausa y decide con calma.</p>
+    <div class="ejemplo">👟 Zapatillas <s>120 €</s><br>🎧 Auriculares <s>89 €</s><br>🛋️ Lámpara de IKEA <s>39 €</s><br><b style="color:#bef264">= 248 € que siguen en tu cuenta</b></div>
+  </div>
+  <div class="paso">
+    <h2>Tenme <em>a mano</em>.</h2>
+    <p id="pasoInstalar">Añádeme a tu pantalla de inicio para abrirme en un segundo cuando algo te tiente.</p>
+  </div>
+  <div class="puntos"><i class="on"></i><i></i><i></i></div>
+  <button class="sig" id="siguiente">Siguiente</button>
+</div>
 
 <div class="toast" id="toast"><span id="toastTxt"></span><button id="toastBtn" hidden>Deshacer</button></div>
 

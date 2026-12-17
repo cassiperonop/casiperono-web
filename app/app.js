@@ -23,10 +23,22 @@
   const tipo = (k) => TIPOS.find((t) => t[0] === k) || TIPOS[TIPOS.length - 1];
   const azar = (a) => a[Math.floor(Math.random() * a.length)];
   const DIA = 86400000;
+  const LOGROS = [
+    ["primer", "🌱", "Primer casi", "Tu primer no", (e) => e.nAhorro >= 1],
+    ["cinco", "✋", "Cinco noes", "5 cosas sin comprar", (e) => e.nAhorro >= 5],
+    ["c50", "💸", "50 € salvados", "", (e) => e.total >= 50],
+    ["c100", "💰", "100 € salvados", "", (e) => e.total >= 100],
+    ["c500", "🏦", "500 € salvados", "Nivel leyenda", (e) => e.total >= 500],
+    ["paciencia", "⏳", "Paciencia", "Pausa de 72 h y al final no", (e) => e.pausaGanada],
+    ["racha7", "🔥", "7 días", "Una semana sin caer", (e) => e.racha >= 7],
+    ["meta", "🎯", "Meta cumplida", "Llegaste a tu meta", (e) => e.metaHecha],
+    ["honesto", "🤝", "Honesto", "Admitiste que lo compraste", (e) => e.nComprado >= 1],
+  ];
 
   let datos = cargar();
   let tipoSel = "otro";
   let ultimoBorrado = null;
+  let primeraCarga = true;
 
   function cargar() {
     try { const d = JSON.parse(localStorage.getItem(CLAVE)); if (d && Array.isArray(d.items)) return d; } catch (e) {}
@@ -105,6 +117,88 @@
       el.classList.add(i.estado);
       lista.appendChild(el);
     });
+
+    const metaHecha = pintarMeta();
+    pintarDebil();
+    pintarLogros({
+      total, nAhorro: ahorrados.length, racha: racha(), metaHecha: metaHecha || !!datos.metaCumplida,
+      nComprado: datos.items.filter((i) => i.estado === "comprado").length,
+      pausaGanada: ahorrados.some((i) => i.pausado),
+    });
+  }
+
+  // ---- Meta de ahorro ----
+  function pintarMeta() {
+    const z = $("zonaMeta"), m = datos.meta;
+    if (!m) { z.innerHTML = `<button class="meta-vacia" id="ponerMeta">🎯 Ponte una meta: ¿para qué ahorras?</button>`; $("ponerMeta").onclick = abrirMeta; return false; }
+    const llevas = datos.items.filter((i) => i.estado === "ahorrado" && (i.decidido || i.creado) >= m.creado).reduce((s, i) => s + i.precio, 0);
+    const pct = Math.min(100, (llevas / m.cantidad) * 100), hecha = llevas >= m.cantidad;
+    z.innerHTML = `<div class="metacard${hecha ? " hecha" : ""}"><div class="fila"><b></b><span></span></div><div class="barra"><i style="width:${pct}%"></i></div><small></small><button class="editar" id="editarMeta">Cambiar</button></div>`;
+    z.querySelector(".fila b").textContent = (hecha ? "🎉 " : "🎯 ") + m.nombre;
+    z.querySelector(".fila span").textContent = `${euros(Math.round(llevas))} / ${euros(m.cantidad)}`;
+    z.querySelector("small").textContent = hecha ? "¡Conseguido! Ese dinero ya es tuyo. Ponte otra meta cuando quieras." : `Te faltan ${euros(Math.ceil(m.cantidad - llevas))}. Cada "no" te acerca.`;
+    $("editarMeta").onclick = abrirMeta;
+    if (hecha && !m.avisada) { m.avisada = true; datos.metaCumplida = true; guardar(); setTimeout(() => { confeti(); decir(`¡Meta cumplida: ${m.nombre}! Te lo has ganado sin gastar.`); }, 400); }
+    return hecha;
+  }
+  function abrirMeta() {
+    const m = datos.meta;
+    $("metaNombre").value = m ? m.nombre : ""; $("metaCantidad").value = m ? String(m.cantidad).replace(".", ",") : "";
+    $("errorMeta").textContent = ""; $("quitarMeta").hidden = !m;
+    abrirHoja("hojaMeta"); setTimeout(() => $("metaNombre").focus(), 250);
+  }
+  $("hojaMeta").onsubmit = (e) => {
+    e.preventDefault();
+    const nombre = $("metaNombre").value.trim();
+    const cantidad = parseFloat($("metaCantidad").value.replace(/\s|€/g, "").replace(",", "."));
+    if (!nombre) { $("errorMeta").textContent = "Dime para qué ahorras."; return; }
+    if (!(cantidad > 0) || cantidad > 1000000) { $("errorMeta").textContent = "Pon una cantidad (por ejemplo 300)."; return; }
+    const antes = datos.meta;
+    datos.meta = { nombre, cantidad: Math.round(cantidad), creado: antes && antes.nombre === nombre ? antes.creado : Date.now() };
+    guardar(); cerrar(); pintar(); decir(`Hecho. A por ${nombre.toLowerCase()}. 💪`);
+  };
+  $("quitarMeta").onclick = () => { const m = datos.meta; datos.meta = null; guardar(); cerrar(); pintar(); toast("Meta quitada", () => { datos.meta = m; guardar(); pintar(); }); };
+
+  // ---- Punto débil ----
+  function pintarDebil() {
+    const items = datos.items;
+    if (items.length < 3) { $("zonaDebil").hidden = true; return; }
+    const por = {};
+    items.forEach((i) => { por[i.tipo] = por[i.tipo] || { e: 0, n: 0 }; por[i.tipo].e += i.precio; por[i.tipo].n++; });
+    const orden = Object.entries(por).sort((a, b) => b[1].e - a[1].e);
+    const max = orden[0][1].e, top = tipo(orden[0][0]);
+    const d = $("debil"); d.innerHTML = "";
+    const p = document.createElement("p");
+    p.innerHTML = `Lo que más te tienta: <b></b>`; p.querySelector("b").textContent = `${top[1]} ${top[2].toLowerCase()}`;
+    d.appendChild(p);
+    orden.slice(0, 4).forEach(([k, v]) => {
+      const t = tipo(k), f = document.createElement("div"); f.className = "tipo";
+      f.innerHTML = `<span class="n"></span><span class="b"><i style="width:${(v.e / max) * 100}%"></i></span><span class="e"></span>`;
+      f.querySelector(".n").textContent = `${t[1]} ${t[2]}`; f.querySelector(".e").textContent = euros(Math.round(v.e));
+      d.appendChild(f);
+    });
+    $("zonaDebil").hidden = false;
+  }
+
+  // ---- Logros ----
+  function pintarLogros(e) {
+    const tenia = new Set(datos.logros || []);
+    const ahora = LOGROS.filter((l) => l[4](e) || tenia.has(l[0])).map((l) => l[0]);
+    const nuevos = ahora.filter((k) => !tenia.has(k));
+    datos.logros = ahora; if (nuevos.length) guardar();
+    const z = $("logros"); z.innerHTML = "";
+    LOGROS.forEach(([k, ico, nom, desc]) => {
+      const ok = ahora.includes(k), el = document.createElement("div");
+      el.className = "logro" + (ok ? "" : " bloq") + (nuevos.includes(k) && primeraCarga === false ? " nuevo" : "");
+      el.innerHTML = `<div class="ico"></div><b></b><span></span>`;
+      el.querySelector(".ico").textContent = ok ? ico : "🔒"; el.querySelector("b").textContent = nom; el.querySelector("span").textContent = desc;
+      z.appendChild(el);
+    });
+    $("cuentaLogros").textContent = `${ahora.length}/${LOGROS.length}`;
+    if (nuevos.length && primeraCarga === false) {
+      const l = LOGROS.find((x) => x[0] === nuevos[0]);
+      setTimeout(() => toast(`🏅 Logro desbloqueado: ${l[2]}`), 2400);
+    }
   }
 
   function fila(i, meta) {
@@ -120,6 +214,7 @@
 
   function decidir(id, estado) {
     const i = datos.items.find((x) => x.id === id); if (!i) return;
+    if (i.estado === "pausa" && estado === "ahorrado") i.pausado = true;
     i.estado = estado; i.decidido = Date.now(); guardar(); pintar();
     if (estado === "ahorrado") { decir(azar(FRASES_AHORRO)); confeti(); toast(`+${euros(i.precio)} sin gastar`); }
     else { decir("Pasa. Lo importante es que lo pensaste."); toast("Apuntado como comprado"); }
@@ -156,11 +251,12 @@
   // ---- Formulario ----
   function abrir() {
     $("nombre").value = ""; $("precio").value = ""; $("error").textContent = ""; tipoSel = "otro"; chips();
-    $("velo").classList.add("abierto"); $("hoja").classList.add("abierta");
+    abrirHoja("hoja");
     decir(azar(FRASES_FORM));
     setTimeout(() => $("nombre").focus(), 250);
   }
-  function cerrar() { $("velo").classList.remove("abierto"); $("hoja").classList.remove("abierta"); document.activeElement && document.activeElement.blur(); }
+  function abrirHoja(id) { $("velo").classList.add("abierto"); $(id).classList.add("abierta"); }
+  function cerrar() { $("velo").classList.remove("abierto"); document.querySelectorAll(".hoja.abierta").forEach((h) => h.classList.remove("abierta")); document.activeElement && document.activeElement.blur(); }
   function chips() {
     const c = $("chips"); c.innerHTML = "";
     TIPOS.forEach(([k, e, n]) => {
@@ -238,6 +334,7 @@
     const blob = await new Promise((r) => c.toBlob(r, "image/png"));
     const archivo = new File([blob], "casi-pero-no.png", { type: "image/png" });
     const texto = `${titulo} ${tTot}… pero no. 💚 #CasiPeroNo`;
+    datos.compartido = (datos.compartido || 0) + 1; guardar();
     if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
       try { await navigator.share({ files: [archivo], text: texto }); return; } catch (e) { if (e.name === "AbortError") return; }
     }
@@ -260,7 +357,33 @@
   }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
+  // ---- Bienvenida ----
+  function bienvenida() {
+    const b = $("bienvenida"), pasos = [...b.querySelectorAll(".paso")], puntos = [...b.querySelectorAll(".puntos i")];
+    let n = 0;
+    const textoInstalar = () => {
+      if (instalada) return "Ya me tienes en tu pantalla de inicio. Ábreme cada vez que algo te tiente.";
+      if (esIOS) return "Pulsa <b>Compartir</b> ⬆️ abajo en Safari y luego <b>Añadir a pantalla de inicio</b>. Ábreme siempre desde ese icono.";
+      if (aviso) return "Instálame en tu pantalla de inicio para abrirme en un segundo cuando algo te tiente.";
+      return "En el menú del navegador (⋮) pulsa <b>Instalar app</b> o <b>Añadir a pantalla de inicio</b>.";
+    };
+    const ir = (k) => {
+      if (k === pasos.length - 1) $("pasoInstalar").innerHTML = textoInstalar();
+      n = k; pasos.forEach((p, j) => p.classList.toggle("activo", j === n)); puntos.forEach((p, j) => p.classList.toggle("on", j === n));
+      $("siguiente").textContent = n === pasos.length - 1 ? (aviso ? "Instalar y empezar" : "Empezar") : "Siguiente";
+    };
+    const fin = async () => {
+      b.classList.remove("ver"); localStorage.setItem("casiperono.bienvenida", "1");
+      if (aviso) { aviso.prompt(); await aviso.userChoice; aviso = null; $("instalar").hidden = true; }
+    };
+    $("siguiente").onclick = () => (n < pasos.length - 1 ? ir(n + 1) : fin());
+    $("saltar").onclick = () => { b.classList.remove("ver"); localStorage.setItem("casiperono.bienvenida", "1"); };
+    b.classList.add("ver"); ir(0);
+  }
+  if (!localStorage.getItem("casiperono.bienvenida") && !datos.items.length) bienvenida();
+
   decir(datos.items.length ? azar(FRASES_HOLA) : FRASES_HOLA[0]);
   pintar();
+  primeraCarga = false;
   setInterval(pintar, 60000);
 })();
