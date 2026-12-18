@@ -1,5 +1,5 @@
 /* Guarda la app para que funcione sin internet. Cambia VERSION al publicar cambios. */
-const VERSION = "casi-v2";
+const VERSION = "casi-v3";
 const ARCHIVOS = ["./", "index.html", "app.js", "manifest.webmanifest", "favicon.svg",
   "icono-192.png", "icono-512.png", "icono-maskable-192.png", "icono-maskable-512.png", "apple-192.png"];
 

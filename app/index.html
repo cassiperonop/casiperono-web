@@ -44,6 +44,11 @@
 
   .bolsi { display: flex; align-items: flex-end; gap: 10px; margin: 18px 0 8px; }
   .bolsi img { width: 52px; height: 52px; flex: none; }
+  .bolsi.mini { margin: -4px 0 14px; }
+  .bolsi.mini img { width: 40px; height: 40px; }
+  .bolsi.mini .bocadillo { font-size: 14px; padding: 8px 12px; }
+  .hoja.abierta .bolsi.mini .bocadillo, .bocadillo.latido { animation: latido .5s ease .25s; }
+  @keyframes latido { 40% { transform: scale(1.08); background: var(--lima2); } }
   .bocadillo { background: var(--blanco); border: 2px solid var(--verde); border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-weight: 700; font-size: 15px; }
 
   h2 { font-size: 18px; font-weight: 900; margin: 24px 0 10px; display: flex; align-items: center; justify-content: space-between; }
@@ -211,6 +216,7 @@
 <form class="hoja" id="hoja" autocomplete="off">
   <div class="asa"></div>
   <h3>¿Qué casi te compras?</h3>
+  <div class="bolsi mini"><img src="favicon.svg" alt=""><div class="bocadillo" id="bocadilloForm">¿Seguro que lo necesitas?</div></div>
   <div class="campo">
     <label for="nombre">Qué es</label>
     <input id="nombre" maxlength="40" placeholder="Ej: lámpara de IKEA" enterkeyhint="next">

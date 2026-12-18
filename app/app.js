@@ -78,7 +78,7 @@
     const mes = ahorrados.filter((i) => { const d = new Date(i.decidido || i.creado); return d.getMonth() === ahora.getMonth() && d.getFullYear() === ahora.getFullYear(); })
       .reduce((s, i) => s + i.precio, 0);
 
-    $("total").textContent = euros(total);
+    contar($("total"), total);
     $("sub").textContent = ahorrados.length ? `en ${ahorrados.length} ${ahorrados.length === 1 ? "cosa que casi compraste" : "cosas que casi compraste"}.` : 'Apunta tu primer "casi".';
     $("mes").textContent = euros(mes);
     $("mesNombre").textContent = "en " + ahora.toLocaleDateString("es-ES", { month: "long" });
@@ -201,6 +201,19 @@
     }
   }
 
+  let totalMostrado = null;
+  function contar(el, total) {
+    const desde = totalMostrado; totalMostrado = total;
+    if (desde === null || primeraCarga || total <= desde || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = euros(total); return; }
+    const t0 = performance.now(), dur = 700;
+    const paso = (t) => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = euros(k < 1 ? Math.round(desde + (total - desde) * e) : total);
+      if (k < 1 && totalMostrado === total) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }
+
   function fila(i, meta) {
     const el = document.createElement("div"); el.className = "item";
     el.innerHTML = `<div class="emoji"></div><div class="txt"><div class="nombre"></div><div class="meta"></div></div><div class="precio"></div><button class="borrar" aria-label="Borrar">×</button>`;
@@ -252,7 +265,7 @@
   function abrir() {
     $("nombre").value = ""; $("precio").value = ""; $("error").textContent = ""; tipoSel = "otro"; chips();
     abrirHoja("hoja");
-    decir(azar(FRASES_FORM));
+    const f = azar(FRASES_FORM); decir(f); $("bocadilloForm").textContent = f;
     setTimeout(() => $("nombre").focus(), 250);
   }
   function abrirHoja(id) { $("velo").classList.add("abierto"); $(id).classList.add("abierta"); }
